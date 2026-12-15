@@ -1,116 +1,62 @@
-const API_URL = "https://bymykel.github.io/CSGO-API/api/en/skins.json";
-const WEAR_GRADES = ["FACTORY NEW", "MINIMAL WEAR", "FIELD-TESTED", "WELL-WORN", "BATTLE-SCARRED"];
-const grid = document.querySelector("#product-grid");
-const statusEl = document.querySelector("#status");
-const emptyEl = document.querySelector("#empty-state");
-const searchEl = document.querySelector("#search");
-const minEl = document.querySelector("#min-price");
-const maxEl = document.querySelector("#max-price");
-const wearEl = document.querySelector("#wear-filter");
-const countEl = document.querySelector("#inventory-count");
-const resultsEl = document.querySelector("#results-label");
-let inventory = [];
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-function hashText(value) {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-  return hash >>> 0;
-}
-function getWear(item, index) {
-  const raw = item.wear?.name || item.wear || item.condition || "";
-  const normalized = String(raw).toUpperCase().replaceAll("_", " ").replaceAll("-", " ");
-  const found = WEAR_GRADES.find(grade => normalized.includes(grade.replaceAll("-", " ")));
-  if (found) return found;
-  const suffix = String(item.name || "").toUpperCase();
-  const fromName = WEAR_GRADES.find(grade => suffix.includes(grade.replaceAll("-", " ")));
-  if (fromName) return fromName;
-  return null;
-}
-function getWeapon(item) {
-  return item.weapon?.name || item.weapon || item.category?.name || item.category || "CS2 SKIN";
-}
-function normalizeItem(item, index) {
-  const name = item.name || item.title || "Unknown Finish";
-  const key = String(item.id || name) + "-" + index;
-  const seed = hashText(key);
-  const originalPrice = 18 + (seed % 2480) / 10;
-  const discount = [5, 10, 12, 15, 20, 25, 30][seed % 7];
-  const image = item.image || item.image_url || "";
-  return {
-    id: key,
-    name,
-    weapon: getWeapon(item),
-    image,
-    wear: getWear(item, index),
-    originalPrice: Math.round(originalPrice * 10) / 10,
-    discount,
-    price: Math.round(originalPrice * (1 - discount / 100) * 10) / 10
-  };
-}
-function money(value) {
-  return new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 2 }).format(value);
-}
-function wearClass(wear) {
-  return wear.toLowerCase().replaceAll(" ", "-");
-}
-function render() {
-  const query = searchEl.value.trim().toLowerCase();
-  const min = minEl.value === "" ? 0 : Number(minEl.value);
-  const max = maxEl.value === "" ? Infinity : Number(maxEl.value);
-  const wear = wearEl.value;
-  const filtered = inventory.filter(item => {
-    const matchesSearch = (item.name + " " + item.weapon).toLowerCase().includes(query);
-    return matchesSearch && item.price >= min && item.price <= max && (wear === "all" || item.wear === wear);
-  });
-  grid.innerHTML = filtered.map(item => `
-    <article class="product-card">
-      <div class="product-image">
-        <span class="discount-tag">-${item.discount}%</span>
-        ${item.image ? `<img src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.remove();this.parentElement.insertAdjacentHTML('beforeend','<span class=&quot;image-placeholder&quot;>CS2 SKIN</span>')">` : '<span class="image-placeholder">CS2 SKIN</span>'}
-      </div>
-      <div class="card-info">
-        <div class="weapon-type">${escapeHtml(item.weapon)}</div>
-        <h3 class="skin-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
-        <div class="wear-row"><span class="wear-label">WEAR CONDITION</span><span class="wear-value ${item.wear ? wearClass(item.wear) : "wear-not-listed"}">${item.wear || "WEAR NOT LISTED"}</span></div>
-        <div class="price-row"><div><div class="price-current">${money(item.price)} <span class="price-old">${money(item.originalPrice)}</span></div><div class="price-note">DEMO PRICE · ILS</div></div></div>
-      </div>
-    </article>`).join("");
-  countEl.textContent = `${filtered.length.toLocaleString("en-US")} / ${inventory.length.toLocaleString("en-US")} ITEMS`;
-  resultsEl.textContent = query || wear !== "all" || min > 0 || max !== Infinity ? "FILTERED RESULTS" : "ALL ITEMS";
-  emptyEl.hidden = filtered.length !== 0;
-}
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-}
-async function loadInventory() {
-  try {
-    statusEl.hidden = false;
-    const response = await fetch(API_URL);
-    if (!response.ok) throw new Error("The CS2 item catalogue could not be reached.");
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error("Unexpected catalogue format.");
-    inventory = data.map(normalizeItem);
-    statusEl.hidden = true;
-    render();
-  } catch (error) {
-    statusEl.textContent = "Could not load the CS2 catalogue. Check your internet connection and refresh the page.";
-    countEl.textContent = "CATALOGUE UNAVAILABLE";
-    console.error(error);
-  }
-}
-[searchEl, minEl, maxEl, wearEl].forEach(control => control.addEventListener("input", render));
-wearEl.addEventListener("change", render);
-document.querySelector("#reset-filters").addEventListener("click", () => {
-  searchEl.value = "";
-  minEl.value = "0";
-  maxEl.value = "";
-  wearEl.value = "all";
-  render();
-});
-document.addEventListener("keydown", event => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    searchEl.focus();
-  }
-});
-loadInventory();
+const mount=document.querySelector('#game-canvas');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x82938b);
+scene.fog=new THREE.Fog(0x82938b,24,75);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);
+camera.position.set(0,1.7,8);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc9dfd2,0x29352d,2));
+const sun=new THREE.DirectionalLight(0xffe2b4,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x48554a));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(100,50,0x647260,0x526052);grid.position.y=.012;scene.add(grid);
+function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+for(let i=-2;i<=2;i++){box(i*11,2,-27,8,4,2,0x39443d);box(i*11,2,27,8,4,2,0x39443d)}
+for(let i=-2;i<=2;i++){box(-27,2,i*11,2,4,8,0x39443d);box(27,2,i*11,2,4,8,0x39443d)}
+// Arena cover, crates and concrete barriers
+for(const [x,z,s] of [[-8,-8,3],[7,-10,3],[10,5,3],[-11,8,3],[0,-17,4],[0,15,4],[-17,0,3],[17,-2,3]]){box(x,.9,z,s,1.8,s,0x59634f);box(x,1.85,z,s*.75,.08,s*.75,0x777e68)}
+for(let i=0;i<22;i++){const x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.abs(x)<4&&Math.abs(z)<5)continue;const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.45,5),mat(0x68705d));p.position.set(x,.22,z);scene.add(p)}
+// First-person AK-style weapon, attached to the camera
+const gun=new THREE.Group();camera.add(gun);gun.position.set(.34,-.29,-.62);
+const metal=mat(0x252c2b,.42),wood=mat(0x77502e),dark=mat(0x111716,.5);
+function gunPart(geo,material,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);gun.add(o);return o}
+gunPart(new THREE.BoxGeometry(.16,.16,.48),metal,0,0,0);
+gunPart(new THREE.BoxGeometry(.13,.13,.29),wood,0,-.12,.08,-.35);
+gunPart(new THREE.BoxGeometry(.09,.25,.12),wood,0,-.2,-.02,-.18);
+gunPart(new THREE.CylinderGeometry(.035,.035,.42,10),dark,0,.015,-.38,Math.PI/2);
+gunPart(new THREE.BoxGeometry(.07,.2,.1),metal,0,-.2,-.25,.12);
+gunPart(new THREE.BoxGeometry(.04,.05,.18),metal,0,.105,-.18);
+const muzzle=new THREE.PointLight(0xffb35b,0,4);muzzle.position.set(0,0,-.62);gun.add(muzzle);
+const keys={};let locked=false,playing=false,health=100,ammo=30,reserve=90,kills=0,wave=1,lastShot=0,lastDamage=0,reloading=false;
+const enemies=[];const raycaster=new THREE.Raycaster();const clock=new THREE.Clock();
+const hpNum=document.querySelector('#hp-number'),hpFill=document.querySelector('#health-fill'),ammoNum=document.querySelector('#ammo-number'),waveEl=document.querySelector('#wave');
+const center=document.querySelector('#center-message'),startBtn=document.querySelector('#start-button'),damageFlash=document.querySelector('#damage-flash'),hitMarker=document.querySelector('#hit-marker'),feed=document.querySelector('#kill-feed');
+function makeEnemy(x,z){const g=new THREE.Group();const skin=mat(0x61745b),shirt=mat(0x303d37),eyes=new THREE.MeshStandardMaterial({color:0xff322d,emissive:0x9c100b,emissiveIntensity:1.7});const torso=new THREE.Mesh(new THREE.BoxGeometry(.62,.85,.38),shirt);torso.position.y=1.05;torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,8,7),skin);head.position.y=1.67;head.castShadow=true;g.add(head);for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),eyes);eye.position.set(side*.105,1.7,-.23);g.add(eye);const arm=new THREE.Mesh(new THREE.BoxGeometry(.19,.68,.2),skin);arm.position.set(side*.42,1.02,0);arm.rotation.z=side*-.18;g.add(arm);const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.62,.24),mat(0x252e29));leg.position.set(side*.17,.35,0);g.add(leg)}g.position.set(x,0,z);g.userData={hp:100,attack:0,phase:Math.random()*6};scene.add(g);enemies.push(g);return g}
+function spawnWave(){const count=3+wave*2;for(let i=0;i<count;i++){let x,z;do{x=(Math.random()-.5)*42;z=(Math.random()-.5)*42}while(Math.hypot(x-camera.position.x,z-camera.position.z)<12);makeEnemy(x,z)}}
+function updateHud(){hpNum.textContent=health;hpFill.style.width=health+'%';hpFill.style.background=health<=30?'#ff4f50':'#c7f36b';ammoNum.textContent=ammo;waveEl.textContent=String(wave).padStart(2,'0')}
+function notice(text){const row=document.createElement('div');row.innerHTML=text;feed.prepend(row);setTimeout(()=>row.remove(),2600)}
+function hurt(){if(!playing||performance.now()-lastDamage<650)return;lastDamage=performance.now();health=Math.max(0,health-2);updateHud();damageFlash.classList.remove('show');void damageFlash.offsetWidth;damageFlash.classList.add('show');if(health===0)endGame()}
+function shoot(){if(!playing||!locked||reloading)return;const now=performance.now();if(now-lastShot<105)return;lastShot=now;if(ammo<=0){notice('MAGAZINE EMPTY — <b>PRESS R</b>');return}ammo--;updateHud();muzzle.intensity=3;setTimeout(()=>muzzle.intensity=0,55);gun.position.z=-.58;setTimeout(()=>gun.position.z=-.62,55);
+raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[];enemies.forEach(e=>e.traverse(o=>{if(o.isMesh)targets.push(o)}));const hit=raycaster.intersectObjects(targets,false)[0];if(hit){const enemy=enemies.find(e=>{let found=false;e.traverse(o=>{if(o===hit.object)found=true});return found});if(enemy){enemy.userData.hp-=34;hitMarker.classList.remove('show');void hitMarker.offsetWidth;hitMarker.classList.add('show');if(enemy.userData.hp<=0){scene.remove(enemy);enemies.splice(enemies.indexOf(enemy),1);kills++;notice('MONSTER ELIMINATED <b>+1</b>');if(enemies.length===0){wave++;spawnWave();updateHud();notice('WAVE <b>'+String(wave).padStart(2,'0')+'</b> INCOMING')}}}}}
+function reload(){if(!playing||reloading||ammo===30||reserve<=0)return;reloading=true;notice('RELOADING…');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateHud()},1350)}
+function endGame(){playing=false;if(document.pointerLockElement)document.exitPointerLock();document.querySelector('.menu-card').innerHTML='<div class="eyebrow">MISSION FAILED</div><h1>YOU ARE<br><span>ELIMINATED</span></h1><p>You eliminated '+kills+' monsters and reached wave '+wave+'.</p><button id="restart-button">TRY AGAIN ↻</button><div class="controls">W A S D MOVE · MOUSE AIM · CLICK SHOOT</div>';center.classList.remove('hidden');document.querySelector('#restart-button').addEventListener('click',resetGame)}
+function resetGame(){enemies.splice(0).forEach(e=>scene.remove(e));health=100;ammo=30;reserve=90;kills=0;wave=1;camera.position.set(0,1.7,8);camera.rotation.set(0,0,0);document.querySelector('.menu-card').innerHTML='<div class="eyebrow">FIRST PERSON SURVIVAL</div><h1>MONSTER<br><span>STRIKE</span></h1><p>Enter the arena. Survive the monsters.</p><div class="brief-stats"><span><b>100</b> HP</span><span><b>AK-47</b> WEAPON</span><span><b>2</b> HP DAMAGE / HIT</span></div><button id="start-button">START GAME <span>▶</span></button><div class="controls"><b>W A S D</b> MOVE <b>MOUSE</b> AIM <b>CLICK</b> SHOOT <b>R</b> RELOAD <b>ESC</b> PAUSE</div>';document.querySelector('#start-button').addEventListener('click',beginGame);feed.innerHTML='';updateHud();center.classList.remove('hidden')}
+function beginGame(){if(!playing){playing=true;center.classList.add('hidden');if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();if(enemies.length===0)spawnWave()}}
+startBtn.addEventListener('click',beginGame);
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&playing){playing=false;center.classList.remove('hidden');document.querySelector('.menu-card').innerHTML='<div class="eyebrow">PAUSED</div><h1>GAME<br><span>PAUSED</span></h1><p>Click resume to return to the arena.</p><button id="resume-button">RESUME ▶</button><div class="controls">W A S D MOVE · MOUSE AIM · CLICK SHOOT · R RELOAD</div>';document.querySelector('#resume-button').addEventListener('click',()=>{playing=true;center.classList.add('hidden');renderer.domElement.requestPointerLock()})}});
+document.addEventListener('mousemove',e=>{if(!locked||!playing)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x))});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('mousedown',e=>{if(e.button===0)shoot()});
+function update(dt,t){if(playing){const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(7*dt);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-24,24);camera.position.y=1.7;gun.position.y=-.29+Math.sin(t*10)*.006*(move.lengthSq()?1:0);
+for(const e of [...enemies]){const dx=camera.position.x-e.position.x,dz=camera.position.z-e.position.z,d=Math.hypot(dx,dz);if(d>1.35){e.position.x+=dx/d*1.55*dt;e.position.z+=dz/d*1.55*dt;e.rotation.y=Math.atan2(dx,dz)}else{hurt()}e.position.y=Math.sin(t*4+e.userData.phase)*.025}}
+renderer.render(scene,camera)}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateHud();

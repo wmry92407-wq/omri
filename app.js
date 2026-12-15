@@ -24,7 +24,7 @@ function getWear(item, index) {
   const suffix = String(item.name || "").toUpperCase();
   const fromName = WEAR_GRADES.find(grade => suffix.includes(grade.replaceAll("-", " ")));
   if (fromName) return fromName;
-  return WEAR_GRADES[hashText(String(item.id || item.name || index)) % WEAR_GRADES.length];
+  return null;
 }
 function getWeapon(item) {
   return item.weapon?.name || item.weapon || item.category?.name || item.category || "CS2 SKIN";
@@ -71,7 +71,7 @@ function render() {
       <div class="card-info">
         <div class="weapon-type">${escapeHtml(item.weapon)}</div>
         <h3 class="skin-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
-        <div class="wear-row"><span class="wear-label">WEAR CONDITION</span><span class="wear-value ${wearClass(item.wear)}">${item.wear}</span></div>
+        <div class="wear-row"><span class="wear-label">WEAR CONDITION</span><span class="wear-value ${item.wear ? wearClass(item.wear) : "wear-not-listed"}">${item.wear || "WEAR NOT LISTED"}</span></div>
         <div class="price-row"><div><div class="price-current">${money(item.price)} <span class="price-old">${money(item.originalPrice)}</span></div><div class="price-note">DEMO PRICE · ILS</div></div></div>
       </div>
     </article>`).join("");

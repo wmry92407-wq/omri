@@ -6,6 +6,7 @@ scene.background=new THREE.Color(0x82938b);
 scene.fog=new THREE.Fog(0x82938b,24,75);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);
 camera.position.set(0,1.7,8);
+scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);

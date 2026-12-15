@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090b10" />
+    <meta name="description" content="Browse CS2 weapon skins, compare demo prices in ILS, and filter by wear." />
+    <title>OMRI SKINS — CS2 Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Omri Skins home"><span class="brand-mark">O</span><span>OMRI<span class="brand-muted">SKINS</span></span></a>
+      <div class="topbar-note"><span class="live-dot"></span> CS2 SKIN SHOP <span class="topbar-divider">/</span> DEMO STORE</div>
+    </header>
+
+    <main class="page-shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">COUNTER-STRIKE 2 · WEAPON MARKET</p>
+          <h1>FIND YOUR<br /><span>PERFECT SKIN.</span></h1>
+          <p class="hero-description">Explore CS2 weapon finishes, check wear grades and discover your next loadout.</p>
+          <a class="hero-cta" href="#shop">EXPLORE THE SHOP <span>↓</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-ring"></div>
+          <div class="hero-crosshair">＋</div>
+          <div class="hero-label">CS2<br /><b>ARMORY</b></div>
+        </div>
+        <div class="hero-foot"><span>01 — THE ARMORY</span><span>BUILT FOR COUNTER-STRIKE PLAYERS</span></div>
+      </section>
+
+      <section class="shop-section" id="shop">
+        <div class="section-heading">
+          <div><p class="eyebrow">BROWSE THE COLLECTION</p><h2>THE <span>SHOP</span></h2></div>
+          <div class="inventory-count" id="inventory-count">LOADING ITEMS…</div>
+        </div>
+
+        <div class="toolbar">
+          <label class="search-box"><span class="search-icon">⌕</span><input id="search" type="search" placeholder="Search weapons and skins in English…" autocomplete="off" /><kbd>⌘ K</kbd></label>
+          <label class="filter-control"><span>MIN PRICE</span><div><b>₪</b><input id="min-price" type="number" min="0" value="0" /></div></label>
+          <label class="filter-control"><span>MAX PRICE</span><div><b>₪</b><input id="max-price" type="number" min="0" placeholder="ANY" /></div></label>
+          <label class="filter-control wear-filter"><span>WEAR</span><select id="wear-filter"><option value="all">All conditions</option><option>FACTORY NEW</option><option>MINIMAL WEAR</option><option>FIELD-TESTED</option><option>WELL-WORN</option><option>BATTLE-SCARRED</option></select></label>
+          <button class="reset-button" id="reset-filters" type="button">RESET</button>
+        </div>
+
+        <div class="shop-meta"><span id="results-label">ALL ITEMS</span><span>PRICES DISPLAYED IN ILS (₪)</span></div>
+        <div class="status-message" id="status" role="status">Loading CS2 skins…</div>
+        <div class="product-grid" id="product-grid"></div>
+        <div class="empty-state" id="empty-state" hidden><span>⌕</span><h3>NO SKINS FOUND</h3><p>Try another search or adjust your filters.</p></div>
+        <p class="disclaimer">DEMO STORE — Prices, discounts and availability are illustrative only. This page does not process payments or connect to Steam Market.</p>
+      </section>
+    </main>
+
+    <footer class="footer"><a class="brand footer-brand" href="#"><span class="brand-mark">O</span><span>OMRI<span class="brand-muted">SKINS</span></span></a><span>UNOFFICIAL COMMUNITY PROJECT · NOT AFFILIATED WITH VALVE</span></footer>
+  </body>
+</html>

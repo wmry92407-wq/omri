@@ -1,32 +1,25 @@
-# OMRI SKINS — CS2 Shop
+# OMRI — Monster Strike
 
-A responsive Counter-Strike 2 skin catalogue storefront.
+A browser-based 3D first-person survival shooter built with Three.js.
 
-## Features
+## Play
+Open the deployed static site, press **START GAME**, and use:
+- **W A S D** — move
+- **Mouse** — aim
+- **Left click** — fire the AK-47
+- **R** — reload
+- **Esc** — pause
 
-- Loads the English CS2 skin catalogue and item images from the public [CSGO-API](https://github.com/ByMykel/CSGO-API).
-- English-only search across skin and weapon names.
-- Price range filters in Israeli shekels (₪).
-- Discount percentage labels and crossed-out original demo prices.
-- Visible wear-condition labels: Factory New, Minimal Wear, Field-Tested, Well-Worn and Battle-Scarred.
-- Dark weapon-image panels, responsive product grid and resettable filters.
-- No CSMC branding.
+## Game rules
+- Player starts with **100 HP**.
+- Each monster hit removes **2 HP**.
+- AK-47 magazine holds 30 rounds.
+- Eliminate all monsters to advance to the next wave.
 
-## Run locally
+## Run / deploy
+This is a static website. Deploy the repository as a **Render Static Site**:
+- Branch: `main`
+- Build command: leave blank
+- Publish directory: `.`
 
-No build step or package installation is required. Open `index.html` in a browser, or serve this folder with any static web server.
-
-## Publish with GitHub Pages
-
-1. Open the repository's **Settings → Pages**.
-2. Under **Build and deployment**, select **Deploy from a branch**.
-3. Select branch **main** and folder **/ (root)**, then save.
-4. Wait for GitHub Pages to publish the site.
-
-## Important: demo prices
-
-Prices, original prices, discounts and fallback wear grades are illustrative demo values generated in the browser. They are **not live Steam Market prices**, do not represent real offers, and cannot be used to buy or sell items. The catalogue API supplies item names and image URLs; it does not provide this shop's live ILS pricing.
-
-## Data source and disclaimer
-
-Item catalogue: [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API). This is an unofficial community project and is not affiliated with Valve or Counter-Strike 2.
+The game loads Three.js from jsDelivr, so an internet connection is required.

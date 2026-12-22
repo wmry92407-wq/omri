@@ -100,59 +100,66 @@ for(let i=0;i<7;i++)gunPart(new THREE.BoxGeometry(.012,.012,.035),steel,0,.12,-.
 for(const side of [-1,1]){for(let i=0;i<4;i++)gunPart(new THREE.CylinderGeometry(.012,.012,.012,8),brass,side*.091,-.025,-.08-i*.055,0,0,Math.PI/2);gunPart(new THREE.BoxGeometry(.012,.10,.18),wood,side*.078,-.105,.19,.12,0,side*.08)}
 gunPart(new THREE.BoxGeometry(.12,.025,.28),steel,0,.115,.02);gunPart(new THREE.BoxGeometry(.04,.035,.11),rubber,0,-.30,.29,-.18);
 const muzzle=new THREE.PointLight(0xffb35b,0,4);muzzle.position.set(0,.015,-.76);gun.add(muzzle);
-const keys={};let firing=false,locked=false,playing=false,health=100,jumpVelocity=0,onGround=true,ammo=30,reserve=90,kills=0,wave=1,lastShot=0,lastDamage=0,reloading=false;
+const knife=new THREE.Group();camera.add(knife);knife.position.set(.42,-.34,-.62);knife.visible=false;
+const knifeHandle=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.30),mat(0x252a29,.8));knifeHandle.position.z=.15;knife.add(knifeHandle);
+const knifeGuard=new THREE.Mesh(new THREE.BoxGeometry(.19,.035,.06),mat(0x9a9d98,.35));knifeGuard.position.z=-.015;knife.add(knifeGuard);
+const bladeGeo=new THREE.BufferGeometry();const bladeVerts=new Float32Array([-.045,0,-.02,.045,0,-.02,0,.045,-.62,-.045,0,-.02,0,.045,-.62,0,-.025,-.48]);bladeGeo.setAttribute('position',new THREE.BufferAttribute(bladeVerts,3));bladeGeo.computeVertexNormals();knife.add(new THREE.Mesh(bladeGeo,new THREE.MeshStandardMaterial({color:0xbfc8c9,metalness:.85,roughness:.22,side:THREE.DoubleSide})));
+let currentWeapon='ak',lastKnife=0;
+function switchWeapon(which){currentWeapon=which;gun.visible=which==='ak';knife.visible=which==='knife';}
+function stab(){if(!playing||!locked||currentWeapon!=='knife'||performance.now()-lastKnife<480)return;lastKnife=performance.now();knife.rotation.x=-.45;setTimeout(()=>knife.rotation.x=0,130);let target=null,best=2.8;for(const e of enemies){const dx=e.position.x-camera.position.x,dz=e.position.z-camera.position.z,d=Math.hypot(dx,dz);const dir=new THREE.Vector3(dx,0,dz).normalize();const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();if(d<best&&forward.dot(dir)>.55){best=d;target=e}}if(target){target.userData.hp-=55;notice('KNIFE HIT <b>55 DMG</b>');if(target.userData.hp<=0){scene.remove(target);enemies.splice(enemies.indexOf(target),1);kills++;notice('BOT ELIMINATED');updateHud();if(!enemies.length)winGame()}}}
+
+const keys={};let firing=false,locked=false,playing=false,health=100,jumpVelocity=0,onGround=true,ammo=30,reserve=90,kills=0,lastShot=0,lastDamage=0,reloading=false;
 const enemies=[];const raycaster=new THREE.Raycaster();const clock=new THREE.Clock();
 const hpNum=document.querySelector('#hp-number'),hpFill=document.querySelector('#health-fill'),ammoNum=document.querySelector('#ammo-number'),waveEl=document.querySelector('#wave');
 const center=document.querySelector('#center-message'),startBtn=document.querySelector('#start-button'),damageFlash=document.querySelector('#damage-flash'),hitMarker=document.querySelector('#hit-marker'),feed=document.querySelector('#kill-feed');
 function makeEnemy(x,z){
  const g=new THREE.Group();
- const skin=mat(0x536b50,.95),darkSkin=mat(0x26392e,.9),armor=mat(0x292f2b,.8);
- const eyes=new THREE.MeshStandardMaterial({color:0xff241b,emissive:0xe0180d,emissiveIntensity:2.8});
- const teeth=mat(0xd8d0ad,.5);
+ const uniform=mat(0x263b4b,.88),vest=mat(0x1b252d,.8),pants=mat(0x303a40,.9),boots=mat(0x111719),skin=mat(0xb78c6b),helmet=mat(0x202d34),visor=mat(0x101719);
  function part(geo,material,px,py,pz,rx=0,ry=0,rz=0){const o=new THREE.Mesh(geo,material);o.position.set(px,py,pz);o.rotation.set(rx,ry,rz);o.castShadow=true;g.add(o);return o}
- // Hunched body, armored chest and exposed shoulders
- part(new THREE.CapsuleGeometry(.34,.55,5,8),skin,0,1.05,0);
- part(new THREE.BoxGeometry(.58,.46,.22),armor,0,1.16,-.18);
- part(new THREE.BoxGeometry(.18,.34,.06),darkSkin,0,1.15,-.31);
- // Oversized skull, jaw, horns and glowing eyes
- part(new THREE.SphereGeometry(.29,12,10),skin,0,1.69,-.035);
- part(new THREE.BoxGeometry(.34,.15,.24),darkSkin,0,1.49,-.16);
+ // Human-sized tactical soldier silhouette, helmet, body armour and boots.
+ part(new THREE.CapsuleGeometry(.29,.55,5,9),uniform,0,1.05,0);
+ part(new THREE.BoxGeometry(.52,.48,.25),vest,0,1.18,-.16);
+ part(new THREE.BoxGeometry(.16,.22,.08),mat(0x4b5960),0,1.17,-.30);
+ part(new THREE.SphereGeometry(.22,14,12),skin,0,1.66,-.02);
+ part(new THREE.SphereGeometry(.245,14,10,0,Math.PI*2,0,Math.PI*.62),helmet,0,1.75,.005);
+ part(new THREE.BoxGeometry(.34,.075,.08),visor,0,1.67,-.21);
  for(const side of [-1,1]){
-  part(new THREE.SphereGeometry(.055,8,6),eyes,side*.12,1.72,-.285);
-  part(new THREE.ConeGeometry(.065,.22,7),teeth,side*.19,1.98,.015,0,0,side*.22);
-  part(new THREE.CapsuleGeometry(.105,.43,4,6),skin,side*.43,1.03,-.015,0,0,side*-.22);
-  part(new THREE.ConeGeometry(.07,.19,7),darkSkin,side*.49,.67,-.10,Math.PI,0,side*-.15);
-  part(new THREE.CapsuleGeometry(.13,.36,4,6),darkSkin,side*.17,.36,.015,0,0,side*.04);
-  for(let claw=0;claw<3;claw++)part(new THREE.ConeGeometry(.025,.13,5),teeth,side*.49+(claw-1)*.045,.57,-.16,Math.PI,0,0);
+  part(new THREE.CapsuleGeometry(.10,.40,4,7),uniform,side*.39,1.10,-.01,0,0,side*-.18);
+  part(new THREE.CapsuleGeometry(.105,.48,4,7),pants,side*.16,.43,.01,0,0,side*side*.035);
+  part(new THREE.BoxGeometry(.22,.12,.34),boots,side*.16,.12,-.04);
+  part(new THREE.BoxGeometry(.12,.15,.12),mat(0x59636a),side*.30,1.23,-.15);
  }
- // Spines down the back and jagged teeth
- for(let i=0;i<4;i++)part(new THREE.ConeGeometry(.07,.20,6),darkSkin,0,1.45-i*.19,.23,Math.PI,0,0);
- for(let i=0;i<4;i++)part(new THREE.ConeGeometry(.025,.08,5),teeth,-.09+i*.06,1.49,-.29,Math.PI,0,0);
+ // A compact AK silhouette in the bot's hands.
+ const rifle=new THREE.Group();g.add(rifle);rifle.position.set(.32,1.12,-.31);rifle.rotation.x=.08;
+ const gunMetal=mat(0x171d1c,.35),gunWood=mat(0x704326,.75);
+ const rec=new THREE.Mesh(new THREE.BoxGeometry(.10,.11,.48),gunMetal);rifle.add(rec);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.38,8),gunMetal);barrel.rotation.x=Math.PI/2;barrel.position.z=-.39;rifle.add(barrel);
+ const stock=new THREE.Mesh(new THREE.BoxGeometry(.10,.13,.22),gunWood);stock.position.z=.29;rifle.add(stock);
+ const mag=new THREE.Mesh(new THREE.BoxGeometry(.08,.20,.12),gunMetal);mag.position.set(0,-.14,-.04);mag.rotation.x=-.2;rifle.add(mag);
  g.position.set(x,0,z);
- const hp=100+wave*24;
- g.userData={hp,maxHp:hp,speed:1.45+wave*.13,phase:Math.random()*6};
- g.scale.setScalar(1+Math.min(wave,8)*.025);
+ g.userData={hp:100,maxHp:100,speed:2.25,phase:Math.random()*6,shotAt:0};
  scene.add(g);enemies.push(g);return g
 }
-function spawnWave(){
- const count=3+wave*2+Math.floor((wave-1)/2);
- for(let i=0;i<count;i++){let x,z;do{x=(Math.random()-.5)*96;z=(Math.random()-.5)*96}while(Math.hypot(x-camera.position.x,z-camera.position.z)<15);makeEnemy(x,z)}
+function spawnBots(){
+ const positions=[[-31,-25],[31,25],[-28,8],[26,-10],[0,-35]];
+ positions.forEach(([x,z])=>makeEnemy(x,z));
 }
-function updateHud(){hpNum.textContent=health;hpFill.style.width=health+'%';hpFill.style.background=health<=30?'#ff4f50':'#c7f36b';ammoNum.textContent=ammo;waveEl.textContent=String(wave).padStart(2,'0')}
+function updateHud(){hpNum.textContent=health;hpFill.style.width=health+'%';hpFill.style.background=health<=30?'#ff4f50':'#c7f36b';ammoNum.textContent=ammo;waveEl.textContent=enemies.length+' / 5'}
 function notice(text){const row=document.createElement('div');row.innerHTML=text;feed.prepend(row);setTimeout(()=>row.remove(),2600)}
 function hurt(){if(!playing||performance.now()-lastDamage<650)return;lastDamage=performance.now();health=Math.max(0,health-2);updateHud();damageFlash.classList.remove('show');void damageFlash.offsetWidth;damageFlash.classList.add('show');if(health===0)endGame()}
-function shoot(){if(!playing||!locked||reloading)return;const now=performance.now();if(now-lastShot<105)return;lastShot=now;if(ammo<=0){notice('MAGAZINE EMPTY — <b>PRESS R</b>');return}ammo--;updateHud();muzzle.intensity=3;setTimeout(()=>muzzle.intensity=0,55);gun.position.z=-.58;setTimeout(()=>gun.position.z=-.62,55);
-raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[];enemies.forEach(e=>e.traverse(o=>{if(o.isMesh)targets.push(o)}));const hit=raycaster.intersectObjects(targets,false)[0];if(hit){const enemy=enemies.find(e=>{let found=false;e.traverse(o=>{if(o===hit.object)found=true});return found});if(enemy){const localHit=hit.point.y-enemy.position.y;const partName=hit.object.geometry?.type||'';let damage=34,label='BODY';if(localHit>1.48){damage=100;label='HEADSHOT';}else if(localHit<.72){damage=20;label='LEG';}else if(Math.abs(hit.point.x-enemy.position.x)>.32){damage=25;label='ARM';}enemy.userData.hp-=damage;hitMarker.classList.remove('show');void hitMarker.offsetWidth;hitMarker.classList.add('show');notice(label+' <b>'+damage+' DMG</b>');if(enemy.userData.hp<=0){scene.remove(enemy);enemies.splice(enemies.indexOf(enemy),1);kills++;notice('MONSTER ELIMINATED <b>+1</b>');if(enemies.length===0){wave++;spawnWave();updateHud();notice('WAVE <b>'+String(wave).padStart(2,'0')+'</b> INCOMING')}}}}}
+function shoot(){if(!playing||!locked||reloading||currentWeapon!=='ak')return;const now=performance.now();if(now-lastShot<105)return;lastShot=now;if(ammo<=0){notice('MAGAZINE EMPTY — <b>PRESS R</b>');return}ammo--;updateHud();muzzle.intensity=3;setTimeout(()=>muzzle.intensity=0,55);gun.position.z=-.58;setTimeout(()=>gun.position.z=-.62,55);
+raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const targets=[];enemies.forEach(e=>e.traverse(o=>{if(o.isMesh)targets.push(o)}));const hit=raycaster.intersectObjects(targets,false)[0];if(hit){const enemy=enemies.find(e=>{let found=false;e.traverse(o=>{if(o===hit.object)found=true});return found});if(enemy){const localHit=hit.point.y-enemy.position.y;const partName=hit.object.geometry?.type||'';let damage=34,label='BODY';if(localHit>1.48){damage=100;label='HEADSHOT';}else if(localHit<.72){damage=20;label='LEG';}else if(Math.abs(hit.point.x-enemy.position.x)>.32){damage=25;label='ARM';}enemy.userData.hp-=damage;hitMarker.classList.remove('show');void hitMarker.offsetWidth;hitMarker.classList.add('show');notice(label+' <b>'+damage+' DMG</b>');if(enemy.userData.hp<=0){scene.remove(enemy);enemies.splice(enemies.indexOf(enemy),1);kills++;notice('BOT ELIMINATED <b>+1</b>');updateHud();if(enemies.length===0)winGame()}}}}
+function winGame(){playing=false;if(document.pointerLockElement)document.exitPointerLock();document.querySelector('.menu-card').innerHTML='<div class="eyebrow">MATCH COMPLETE</div><h1>YOU<br><span>WIN</span></h1><p>All 5 enemy bots eliminated.</p><button id="restart-button">PLAY AGAIN ↻</button>';center.classList.remove('hidden');document.querySelector('#restart-button').addEventListener('click',resetGame)}
 function reload(){if(!playing||reloading||ammo===30||reserve<=0)return;reloading=true;notice('RELOADING…');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateHud()},1350)}
-function endGame(){playing=false;if(document.pointerLockElement)document.exitPointerLock();document.querySelector('.menu-card').innerHTML='<div class="eyebrow">MISSION FAILED</div><h1>YOU ARE<br><span>ELIMINATED</span></h1><p>You eliminated '+kills+' monsters and reached wave '+wave+'.</p><button id="restart-button">TRY AGAIN ↻</button><div class="controls">W A S D MOVE · MOUSE AIM · CLICK SHOOT</div>';center.classList.remove('hidden');document.querySelector('#restart-button').addEventListener('click',resetGame)}
-function resetGame(){enemies.splice(0).forEach(e=>scene.remove(e));health=100;ammo=30;reserve=90;kills=0;wave=1;camera.position.set(0,1.7,34);camera.rotation.set(0,0,0);jumpVelocity=0;onGround=true;document.querySelector('.menu-card').innerHTML='<div class="eyebrow">FIRST PERSON SURVIVAL</div><h1>MONSTER<br><span>STRIKE</span></h1><p>Enter the arena. Survive the monsters.</p><div class="brief-stats"><span><b>100</b> HP</span><span><b>AK-47</b> WEAPON</span><span><b>2</b> HP DAMAGE / HIT</span></div><button id="start-button">START GAME <span>▶</span></button><div class="controls"><b>W A S D</b> MOVE <b>SPACE</b> JUMP <b>MOUSE</b> AIM <b>CLICK</b> SHOOT <b>R</b> RELOAD <b>ESC</b> PAUSE</div>';document.querySelector('#start-button').addEventListener('click',beginGame);feed.innerHTML='';updateHud();center.classList.remove('hidden')}
-function beginGame(){if(!playing){playing=true;center.classList.add('hidden');if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();if(enemies.length===0)spawnWave()}}
+function endGame(){playing=false;if(document.pointerLockElement)document.exitPointerLock();document.querySelector('.menu-card').innerHTML='<div class="eyebrow">MISSION FAILED</div><h1>YOU ARE<br><span>ELIMINATED</span></h1><p>You eliminated '+kills+' monsters and reached wave '+wave+'.</p><button id="restart-button">TRY AGAIN ↻</button><div class="controls">W A S D MOVE · SPACE JUMP · 1 AK-47 · 2 KNIFE · CLICK ATTACK · R RELOAD</div>';center.classList.remove('hidden');document.querySelector('#restart-button').addEventListener('click',resetGame)}
+function resetGame(){enemies.splice(0).forEach(e=>scene.remove(e));health=100;ammo=30;reserve=90;kills=0;camera.position.set(0,1.7,34);camera.rotation.set(0,0,0);jumpVelocity=0;onGround=true;document.querySelector('.menu-card').innerHTML='<div class="eyebrow">FIRST PERSON SURVIVAL</div><h1>MIRAGE<br><span>5 VS 1</span></h1><p>Counter-Terrorists: eliminate all 5 enemy bots.</p><div class="brief-stats"><span><b>100</b> HP</span><span><b>AK-47</b> WEAPON</span><span><b>5</b> ENEMY BOTS</span></div><button id="start-button">START MATCH <span>▶</span></button><div class="controls"><b>W A S D</b> MOVE <b>SPACE</b> JUMP <b>MOUSE</b> AIM <b>CLICK</b> SHOOT <b>R</b> RELOAD <b>ESC</b> PAUSE</div>';document.querySelector('#start-button').addEventListener('click',beginGame);feed.innerHTML='';updateHud();center.classList.remove('hidden')}
+function beginGame(){if(!playing){playing=true;center.classList.add('hidden');if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();if(enemies.length===0)spawnBots()}}
 startBtn.addEventListener('click',beginGame);
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&playing){playing=false;center.classList.remove('hidden');document.querySelector('.menu-card').innerHTML='<div class="eyebrow">PAUSED</div><h1>GAME<br><span>PAUSED</span></h1><p>Click resume to return to the arena.</p><button id="resume-button">RESUME ▶</button><div class="controls">W A S D MOVE · SPACE JUMP · MOUSE AIM · CLICK SHOOT · R RELOAD</div>';document.querySelector('#resume-button').addEventListener('click',()=>{playing=true;center.classList.add('hidden');renderer.domElement.requestPointerLock()})}});
 document.addEventListener('mousemove',e=>{if(!locked||!playing)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x))});
-document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(playing&&onGround){jumpVelocity=7.2;onGround=false}}keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('mousedown',e=>{if(e.button===0){firing=true;shoot()}});document.addEventListener('mouseup',e=>{if(e.button===0)firing=false});document.addEventListener('blur',()=>{firing=false});
-function update(dt,t){if(playing){if(firing&&locked)shoot();const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(7*dt);const nextX=THREE.MathUtils.clamp(camera.position.x+move.x,-43.5,43.5);const nextZ=THREE.MathUtils.clamp(camera.position.z+move.z,-43.5,43.5);const radius=.48;function blocked(x,z){return solidObstacles.some(o=>x+radius>o.minX&&x-radius<o.maxX&&z+radius>o.minZ&&z-radius<o.maxZ)}if(!blocked(nextX,camera.position.z))camera.position.x=nextX;if(!blocked(camera.position.x,nextZ))camera.position.z=nextZ;if(!onGround){jumpVelocity-=19*dt;camera.position.y+=jumpVelocity*dt;if(camera.position.y<=1.7){camera.position.y=1.7;jumpVelocity=0;onGround=true}}else camera.position.y=1.7;gun.position.y=-.29+Math.sin(t*10)*.006*(move.lengthSq()?1:0);
-for(const e of [...enemies]){const dx=camera.position.x-e.position.x,dz=camera.position.z-e.position.z,d=Math.hypot(dx,dz);if(d>1.35){e.position.x+=dx/d*e.userData.speed*dt;e.position.z+=dz/d*e.userData.speed*dt;e.rotation.y=Math.atan2(dx,dz)}else{hurt()}e.position.y=Math.sin(t*4+e.userData.phase)*.025}}
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(playing&&onGround){jumpVelocity=7.2;onGround=false}}keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Digit1')switchWeapon('ak');if(e.code==='Digit2')switchWeapon('knife')});document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('mousedown',e=>{if(e.button===0){if(currentWeapon==='knife')stab();else{firing=true;shoot()}}});document.addEventListener('mouseup',e=>{if(e.button===0)firing=false});document.addEventListener('blur',()=>{firing=false});
+function update(dt,t){if(playing){if(firing&&locked&&currentWeapon==='ak')shoot();const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(7*dt);const nextX=THREE.MathUtils.clamp(camera.position.x+move.x,-43.5,43.5);const nextZ=THREE.MathUtils.clamp(camera.position.z+move.z,-43.5,43.5);const radius=.48;function blocked(x,z){return solidObstacles.some(o=>x+radius>o.minX&&x-radius<o.maxX&&z+radius>o.minZ&&z-radius<o.maxZ)}if(!blocked(nextX,camera.position.z))camera.position.x=nextX;if(!blocked(camera.position.x,nextZ))camera.position.z=nextZ;if(!onGround){jumpVelocity-=19*dt;camera.position.y+=jumpVelocity*dt;if(camera.position.y<=1.7){camera.position.y=1.7;jumpVelocity=0;onGround=true}}else camera.position.y=1.7;gun.position.y=-.29+Math.sin(t*10)*.006*(move.lengthSq()?1:0);knife.position.y=-.34+Math.sin(t*10)*.006*(move.lengthSq()?1:0);
+for(const e of [...enemies]){const dx=camera.position.x-e.position.x,dz=camera.position.z-e.position.z,d=Math.hypot(dx,dz);if(d>1.7){e.position.x+=dx/d*e.userData.speed*dt;e.position.z+=dz/d*e.userData.speed*dt;e.rotation.y=Math.atan2(dx,dz)}if(d<24&&performance.now()-e.userData.shotAt>950){e.userData.shotAt=performance.now();hurt()}e.position.y=Math.sin(t*4+e.userData.phase)*.012}}
 renderer.render(scene,camera)}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t)}loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

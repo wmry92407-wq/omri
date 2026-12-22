@@ -17,8 +17,6 @@ mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9dfd2,0x29352d,2));
 const sun=new THREE.DirectionalLight(0xffe2b4,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(140,140),mat(0x48554a));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(140,70,0x647260,0x526052);grid.position.y=.012;scene.add(grid);
 function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 // MIRAGE-inspired tactical map: CT spawn, mid, A site, B site, palace and apartments.
 const sand=mat(0xb49b73),stone=mat(0x776c59),darkStone=mat(0x514d43),brick=mat(0x9a7958),sitePaint=mat(0x9b8c6d);

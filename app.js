@@ -62,6 +62,57 @@ for(const [x,z] of [[-39,-4],[-31,5],[-21,20],[18,12],[39,13],[15,-30],[-2,15],[
 for(const [x,z,c] of [[-31,-15,0xc2a95f],[31,27,0xc2a95f]]){const ring=new THREE.Mesh(new THREE.RingGeometry(3.1,3.35,40),mat(c));ring.rotation.x=-Math.PI/2;ring.position.set(x,.035,z);scene.add(ring)}
 function siteSign(letter,x,z){const board=box(x,2.7,z,1.5,1.3,.18,0x353a36);const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#e9d6ae';ctx.font='bold 92px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(letter,64,67);const tex=new THREE.CanvasTexture(canvas);const face=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),new THREE.MeshBasicMaterial({map:tex}));face.position.set(x,2.7,z-.101);scene.add(face)}
 siteSign('A',-31,-23);siteSign('B',31,18);
+
+// Mirage-style architectural dressing: plaster facades, dark window recesses,
+// rooftop parapets, arch details, balconies, tiled lanes and desert palms.
+function facadeWindow(x,y,z,w=1.25,h=1.55,front=true){
+ const recess=box(x,y,z,w+.24,h+.24,.20,0x554b3d);
+ const glass=box(x,y,z+(front?-.115:.115),w,h,.045,0x273b42);
+ box(x,y-h*.52,z,w+.28,.12,.28,0xbaa27c);
+ box(x,y+h*.52,z,w+.28,.12,.28,0xbaa27c);
+ box(x-w*.52,y,z,.10,h+.12,.24,0xbaa27c);
+ box(x+w*.52,y,z,.10,h+.12,.24,0xbaa27c);
+ box(x,y,z,.07,h,.27,0xb39a72);
+}
+function arch(x,z,width=3,height=3.2,depth=.35,color=0x75624e){
+ box(x-width/2,z*0+height/2,z,width*.18,height,depth,color);
+ box(x+width/2,z*0+height/2,z,width*.18,height,depth,color);
+ box(x,height*.91,z,width,height*.18,depth,color);
+ const curve=new THREE.Mesh(new THREE.TorusGeometry(width*.41,.13,8,24,Math.PI),mat(color));
+ curve.rotation.z=Math.PI;curve.position.set(x,height*.82,z);scene.add(curve);
+}
+function palm(x,z,scale=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.28*scale,4.2*scale,8),mat(0x76543a));
+ trunk.position.set(x,2.1*scale,z);trunk.rotation.z=.10;scene.add(trunk);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.19*scale,2.2*scale,5),mat(0x42563a));leaf.position.set(x+Math.cos(a)*.8*scale,4.05*scale,z+Math.sin(a)*.8*scale);leaf.rotation.z=Math.cos(a)*-.85;leaf.rotation.x=Math.sin(a)*.85;scene.add(leaf)}
+}
+// Tall warm-stone buildings framing the recognizable A, mid and B lanes.
+for(const [x,z,w,d,h] of [[-38,-28,13,12,7],[-23,-37,12,10,6],[1,-35,12,10,6],[35,8,13,16,7],[29,-12,14,10,6],[29,39,18,8,6],[-4,38,14,9,6]]){
+ box(x,h/2,z,w,h,d,0xb39b79);
+ box(x,h+.18,z,w+.35,.35,d+.35,0x776a56);
+ box(x,h+.48,z,w+.55,.22,d+.55,0xc2aa83);
+ for(let i=0;i<Math.max(2,Math.floor(w/3));i++){
+  const wx=x-w/2+1.8+i* Math.max(2.5,(w-3)/Math.max(1,Math.floor(w/3)-1));
+  facadeWindow(wx,3.3,z-d/2-.13,.95,1.35,true);
+ }
+}
+// Signature Mirage mid window / connector arch and market entry.
+arch(-10,-3,4.2,3.4,.45,0x6c5947);
+arch(18,34,4.5,3.4,.45,0x6c5947);
+arch(-30,-29,3.6,3.6,.5,0x715d49);
+for(const [x,z] of [[-39,-21],[-42,-3],[-18,-31],[15,-30],[39,17],[17,35],[-8,35],[7,20]])palm(x,z,.85);
+// Raised walkways, balcony rails and rooftop silhouettes.
+for(const [x,z,w] of [[-25,-28,9],[28,-6,10],[34,30,12],[-5,34,9]]){
+ box(x,4.25,z,w,.18,1.1,0x75634f);
+ box(x,4.75,z-0.5,w,.12,.12,0x3d4844);
+ for(let i=0;i<Math.floor(w);i++)box(x-w/2+i+0.5,4.48,z-.5,.07,.5,.07,0x3d4844);
+}
+// Stone paving strips and site color accents.
+for(let i=-4;i<=4;i++){
+ const tile=box(i*2.2,.025,-2,1.95,.035,5, i%2?0x9d896b:0xa99575);
+ tile.receiveShadow=true;
+}
+
 // Detailed AK-47-inspired first-person weapon model
 const gun=new THREE.Group();camera.add(gun);gun.position.set(.34,-.31,-.66);
 const metal=mat(0x303735,.34),steel=mat(0x171d1c,.28),wood=mat(0x754323,.72),woodLight=mat(0x9a6335,.62),rubber=mat(0x171a18,.9),brass=mat(0x9b783e,.4);
@@ -105,7 +156,7 @@ const knifeHandle=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.30),mat(0x252a
 const knifeGuard=new THREE.Mesh(new THREE.BoxGeometry(.19,.035,.06),mat(0x9a9d98,.35));knifeGuard.position.z=-.015;knife.add(knifeGuard);
 const bladeGeo=new THREE.BufferGeometry();const bladeVerts=new Float32Array([-.045,0,-.02,.045,0,-.02,0,.045,-.62,-.045,0,-.02,0,.045,-.62,0,-.025,-.48]);bladeGeo.setAttribute('position',new THREE.BufferAttribute(bladeVerts,3));bladeGeo.computeVertexNormals();knife.add(new THREE.Mesh(bladeGeo,new THREE.MeshStandardMaterial({color:0xbfc8c9,metalness:.85,roughness:.22,side:THREE.DoubleSide})));
 let currentWeapon='ak',lastKnife=0;
-function switchWeapon(which){currentWeapon=which;gun.visible=which==='ak';knife.visible=which==='knife';}
+function switchWeapon(which){currentWeapon=which;gun.visible=which==='ak';knife.visible=which==='knife';updateHud();}
 function stab(){if(!playing||!locked||currentWeapon!=='knife'||performance.now()-lastKnife<480)return;lastKnife=performance.now();knife.rotation.x=-.45;setTimeout(()=>knife.rotation.x=0,130);let target=null,best=2.8;for(const e of enemies){const dx=e.position.x-camera.position.x,dz=e.position.z-camera.position.z,d=Math.hypot(dx,dz);const dir=new THREE.Vector3(dx,0,dz).normalize();const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();if(d<best&&forward.dot(dir)>.55){best=d;target=e}}if(target){target.userData.hp-=55;notice('KNIFE HIT <b>55 DMG</b>');if(target.userData.hp<=0){scene.remove(target);enemies.splice(enemies.indexOf(target),1);kills++;notice('BOT ELIMINATED');updateHud();if(!enemies.length)winGame()}}}
 
 const keys={};let firing=false,locked=false,playing=false,health=100,jumpVelocity=0,onGround=true,ammo=30,reserve=90,kills=0,lastShot=0,lastDamage=0,reloading=false;
@@ -144,7 +195,7 @@ function spawnBots(){
  const positions=[[-31,-25],[31,25],[-28,8],[26,-10],[0,-35]];
  positions.forEach(([x,z])=>makeEnemy(x,z));
 }
-function updateHud(){hpNum.textContent=health;hpFill.style.width=health+'%';hpFill.style.background=health<=30?'#ff4f50':'#c7f36b';ammoNum.textContent=ammo;waveEl.textContent=enemies.length+' / 5'}
+function updateHud(){hpNum.textContent=health;hpFill.style.width=health+'%';hpFill.style.background=health<=30?'#ff4f50':'#c7f36b';ammoNum.textContent=currentWeapon==='ak'?ammo:'—';waveEl.textContent=enemies.length+' / 5';const wn=document.querySelector('.weapon-name');if(wn)wn.textContent=currentWeapon==='ak'?'AK-47':'KNIFE'}
 function notice(text){const row=document.createElement('div');row.innerHTML=text;feed.prepend(row);setTimeout(()=>row.remove(),2600)}
 function hurt(){if(!playing||performance.now()-lastDamage<650)return;lastDamage=performance.now();health=Math.max(0,health-2);updateHud();damageFlash.classList.remove('show');void damageFlash.offsetWidth;damageFlash.classList.add('show');if(health===0)endGame()}
 function shoot(){if(!playing||!locked||reloading||currentWeapon!=='ak')return;const now=performance.now();if(now-lastShot<105)return;lastShot=now;if(ammo<=0){notice('MAGAZINE EMPTY — <b>PRESS R</b>');return}ammo--;updateHud();muzzle.intensity=3;setTimeout(()=>muzzle.intensity=0,55);gun.position.z=-.58;setTimeout(()=>gun.position.z=-.62,55);

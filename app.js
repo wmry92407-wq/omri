@@ -18,7 +18,6 @@ mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9e1e4,0x554b3d,1.55));
 const sun=new THREE.DirectionalLight(0xffe4bd,2.6);sun.position.set(-25,32,18);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.bias=-0.00015;scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 // Clean, coherent Mirage-inspired layout with restrained materials and readable lanes.
 const solidObstacles=[];
 function addObstacle(x,z,w,d){solidObstacles.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2})}

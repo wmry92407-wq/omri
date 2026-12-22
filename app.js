@@ -3,8 +3,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const mount=document.querySelector('#game-canvas');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x82938b);
-scene.fog=new THREE.Fog(0x82938b,24,75);
-const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);
+scene.fog=new THREE.Fog(0x82938b,35,145);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,240);
 camera.position.set(0,1.7,8);
 scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -17,14 +17,16 @@ mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9dfd2,0x29352d,2));
 const sun=new THREE.DirectionalLight(0xffe2b4,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x48554a));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(100,50,0x647260,0x526052);grid.position.y=.012;scene.add(grid);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(140,140),mat(0x48554a));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(140,70,0x647260,0x526052);grid.position.y=.012;scene.add(grid);
 function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-for(let i=-2;i<=2;i++){box(i*11,2,-27,8,4,2,0x39443d);box(i*11,2,27,8,4,2,0x39443d)}
-for(let i=-2;i<=2;i++){box(-27,2,i*11,2,4,8,0x39443d);box(27,2,i*11,2,4,8,0x39443d)}
-// Arena cover, crates and concrete barriers
-for(const [x,z,s] of [[-8,-8,3],[7,-10,3],[10,5,3],[-11,8,3],[0,-17,4],[0,15,4],[-17,0,3],[17,-2,3]]){box(x,.9,z,s,1.8,s,0x59634f);box(x,1.85,z,s*.75,.08,s*.75,0x777e68)}
-for(let i=0;i<22;i++){const x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.abs(x)<4&&Math.abs(z)<5)continue;const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.45,5),mat(0x68705d));p.position.set(x,.22,z);scene.add(p)}
+// Expanded tactical compound with long lanes, side alleys and cover.
+for(let i=-4;i<=4;i++){const x=i*13;box(x,2,-56,11,4,2,0x39443d);box(x,2,56,11,4,2,0x39443d)}
+for(let i=-4;i<=4;i++){const z=i*13;box(-56,2,z,2,4,11,0x39443d);box(56,2,z,2,4,11,0x39443d)}
+for(const [x,z,sx,sz,h,c] of [[-22,-20,12,3,4,0x51594e],[22,-20,12,3,4,0x51594e],[-22,20,12,3,4,0x51594e],[22,20,12,3,4,0x51594e],[0,-34,18,3,4,0x4a554d],[0,34,18,3,4,0x4a554d],[-34,0,3,18,4,0x4a554d],[34,0,3,18,4,0x4a554d]])box(x,h/2,z,sx,h,sz,c);
+for(const [x,z,sx,sz,c] of [[-15,-8,12,4,0x465a59],[15,9,12,4,0x5a5144],[-38,-25,8,4,0x4b5b58],[38,25,8,4,0x4b5b58],[-38,25,8,4,0x5b5144],[38,-25,8,4,0x5b5144]]){box(x,1.45,z,sx,2.9,sz,c);for(let k=-2;k<=2;k++)box(x+k*sx/6,1.45,z+sz/2+.035,.045,2.55,.07,0x788078)}
+for(const [x,z,s] of [[-8,-8,3],[7,-10,3],[10,5,3],[-11,8,3],[0,-17,4],[0,15,4],[-17,0,3],[17,-2,3],[-43,0,4],[43,0,4],[0,-44,4],[0,44,4]]){box(x,.9,z,s,1.8,s,0x59634f);box(x,1.85,z,s*.75,.08,s*.75,0x777e68)}
+for(let i=0;i<48;i++){const x=(Math.random()-.5)*104,z=(Math.random()-.5)*104;if(Math.abs(x)<7&&Math.abs(z)<8)continue;const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.45,5),mat(0x68705d));p.position.set(x,.22,z);scene.add(p)}
 // Detailed AK-47-inspired first-person weapon model
 const gun=new THREE.Group();camera.add(gun);gun.position.set(.34,-.31,-.66);
 const metal=mat(0x303735,.34),steel=mat(0x171d1c,.28),wood=mat(0x754323,.72),woodLight=mat(0x9a6335,.62),rubber=mat(0x171a18,.9),brass=mat(0x9b783e,.4);
@@ -58,8 +60,12 @@ gunPart(new THREE.BoxGeometry(.018,.07,.018),brass,0,-.14,-.06,-.2);
 gunPart(new THREE.CylinderGeometry(.018,.018,.09,8),steel,.105,.015,.10,0,0,Math.PI/2);
 gunPart(new THREE.BoxGeometry(.018,.055,.12),steel,.09,-.015,.06);
 gunPart(new THREE.BoxGeometry(.018,.045,.07),brass,.092,-.09,.06);
+// Extra AK detailing: receiver pins, raised top rail and handguard vents.
+for(let i=0;i<7;i++)gunPart(new THREE.BoxGeometry(.012,.012,.035),steel,0,.12,-.12-i*.045);
+for(const side of [-1,1]){for(let i=0;i<4;i++)gunPart(new THREE.CylinderGeometry(.012,.012,.012,8),brass,side*.091,-.025,-.08-i*.055,0,0,Math.PI/2);gunPart(new THREE.BoxGeometry(.012,.10,.18),wood,side*.078,-.105,.19,.12,0,side*.08)}
+gunPart(new THREE.BoxGeometry(.12,.025,.28),steel,0,.115,.02);gunPart(new THREE.BoxGeometry(.04,.035,.11),rubber,0,-.30,.29,-.18);
 const muzzle=new THREE.PointLight(0xffb35b,0,4);muzzle.position.set(0,.015,-.76);gun.add(muzzle);
-const keys={};let locked=false,playing=false,health=100,ammo=30,reserve=90,kills=0,wave=1,lastShot=0,lastDamage=0,reloading=false;
+const keys={};let firing=false,locked=false,playing=false,health=100,ammo=30,reserve=90,kills=0,wave=1,lastShot=0,lastDamage=0,reloading=false;
 const enemies=[];const raycaster=new THREE.Raycaster();const clock=new THREE.Clock();
 const hpNum=document.querySelector('#hp-number'),hpFill=document.querySelector('#health-fill'),ammoNum=document.querySelector('#ammo-number'),waveEl=document.querySelector('#wave');
 const center=document.querySelector('#center-message'),startBtn=document.querySelector('#start-button'),damageFlash=document.querySelector('#damage-flash'),hitMarker=document.querySelector('#hit-marker'),feed=document.querySelector('#kill-feed');
@@ -95,7 +101,7 @@ function makeEnemy(x,z){
 }
 function spawnWave(){
  const count=3+wave*2+Math.floor((wave-1)/2);
- for(let i=0;i<count;i++){let x,z;do{x=(Math.random()-.5)*42;z=(Math.random()-.5)*42}while(Math.hypot(x-camera.position.x,z-camera.position.z)<12);makeEnemy(x,z)}
+ for(let i=0;i<count;i++){let x,z;do{x=(Math.random()-.5)*96;z=(Math.random()-.5)*96}while(Math.hypot(x-camera.position.x,z-camera.position.z)<15);makeEnemy(x,z)}
 }
 function updateHud(){hpNum.textContent=health;hpFill.style.width=health+'%';hpFill.style.background=health<=30?'#ff4f50':'#c7f36b';ammoNum.textContent=ammo;waveEl.textContent=String(wave).padStart(2,'0')}
 function notice(text){const row=document.createElement('div');row.innerHTML=text;feed.prepend(row);setTimeout(()=>row.remove(),2600)}
@@ -109,8 +115,8 @@ function beginGame(){if(!playing){playing=true;center.classList.add('hidden');if
 startBtn.addEventListener('click',beginGame);
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&playing){playing=false;center.classList.remove('hidden');document.querySelector('.menu-card').innerHTML='<div class="eyebrow">PAUSED</div><h1>GAME<br><span>PAUSED</span></h1><p>Click resume to return to the arena.</p><button id="resume-button">RESUME ▶</button><div class="controls">W A S D MOVE · MOUSE AIM · CLICK SHOOT · R RELOAD</div>';document.querySelector('#resume-button').addEventListener('click',()=>{playing=true;center.classList.add('hidden');renderer.domElement.requestPointerLock()})}});
 document.addEventListener('mousemove',e=>{if(!locked||!playing)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x))});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('mousedown',e=>{if(e.button===0)shoot()});
-function update(dt,t){if(playing){const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(7*dt);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-24,24);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-24,24);camera.position.y=1.7;gun.position.y=-.29+Math.sin(t*10)*.006*(move.lengthSq()?1:0);
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);document.addEventListener('mousedown',e=>{if(e.button===0){firing=true;shoot()}});document.addEventListener('mouseup',e=>{if(e.button===0)firing=false});document.addEventListener('blur',()=>{firing=false});
+function update(dt,t){if(playing){if(firing&&locked)shoot();const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize().multiplyScalar(7*dt);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-52,52);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-52,52);camera.position.y=1.7;gun.position.y=-.29+Math.sin(t*10)*.006*(move.lengthSq()?1:0);
 for(const e of [...enemies]){const dx=camera.position.x-e.position.x,dz=camera.position.z-e.position.z,d=Math.hypot(dx,dz);if(d>1.35){e.position.x+=dx/d*e.userData.speed*dt;e.position.z+=dz/d*e.userData.speed*dt;e.rotation.y=Math.atan2(dx,dz)}else{hurt()}e.position.y=Math.sin(t*4+e.userData.phase)*.025}}
 renderer.render(scene,camera)}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t)}loop();

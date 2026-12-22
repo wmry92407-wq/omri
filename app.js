@@ -194,7 +194,23 @@ function winGame(){playing=false;if(document.pointerLockElement)document.exitPoi
 function reload(){if(!playing||reloading||ammo===30||reserve<=0)return;reloading=true;notice('RELOADING…');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateHud()},1350)}
 function endGame(){playing=false;if(document.pointerLockElement)document.exitPointerLock();document.querySelector('.menu-card').innerHTML='<div class="eyebrow">MISSION FAILED</div><h1>YOU ARE<br><span>ELIMINATED</span></h1><p>You eliminated '+kills+' monsters and reached wave '+wave+'.</p><button id="restart-button">TRY AGAIN ↻</button><div class="controls">W A S D MOVE · SPACE JUMP · 1 AK-47 · 2 KNIFE · CLICK ATTACK · R RELOAD</div>';center.classList.remove('hidden');document.querySelector('#restart-button').addEventListener('click',resetGame)}
 function resetGame(){enemies.splice(0).forEach(e=>scene.remove(e));health=100;ammo=30;reserve=90;kills=0;camera.position.set(0,1.7,38);camera.rotation.set(0,0,0);jumpVelocity=0;onGround=true;document.querySelector('.menu-card').innerHTML='<div class="eyebrow">FIRST PERSON SURVIVAL</div><h1>MIRAGE<br><span>5 VS 1</span></h1><p>Counter-Terrorists: eliminate all 5 enemy bots.</p><div class="brief-stats"><span><b>100</b> HP</span><span><b>AK-47</b> WEAPON</span><span><b>5</b> ENEMY BOTS</span></div><button id="start-button">START MATCH <span>▶</span></button><div class="controls"><b>W A S D</b> MOVE <b>SPACE</b> JUMP <b>MOUSE</b> AIM <b>CLICK</b> SHOOT <b>R</b> RELOAD <b>ESC</b> PAUSE</div>';document.querySelector('#start-button').addEventListener('click',beginGame);feed.innerHTML='';updateHud();center.classList.remove('hidden')}
-function beginGame(){if(!playing){playing=true;center.classList.add('hidden');if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();if(enemies.length===0)spawnBots()}}
+function beginGame(){
+ if(playing)return;
+ playing=true;
+ if(enemies.length===0)spawnBots();
+ updateHud();
+ center.classList.add('hidden');
+ // Pointer lock must be requested directly from the user's click.
+ try{
+  const result=renderer.domElement.requestPointerLock?.();
+  if(result&&typeof result.catch==='function')result.catch(()=>{notice('CLICK THE GAME TO ENABLE MOUSE AIM')});
+ }catch(err){notice('CLICK THE GAME TO ENABLE MOUSE AIM')}
+}
+renderer.domElement.addEventListener('click',()=>{
+ if(playing&&!locked){
+  try{const result=renderer.domElement.requestPointerLock?.();if(result&&typeof result.catch==='function')result.catch(()=>{});}catch(err){}
+ }
+});
 startBtn.addEventListener('click',beginGame);
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&playing){playing=false;center.classList.remove('hidden');document.querySelector('.menu-card').innerHTML='<div class="eyebrow">PAUSED</div><h1>GAME<br><span>PAUSED</span></h1><p>Click resume to return to the arena.</p><button id="resume-button">RESUME ▶</button><div class="controls">W A S D MOVE · SPACE JUMP · MOUSE AIM · CLICK SHOOT · R RELOAD</div>';document.querySelector('#resume-button').addEventListener('click',()=>{playing=true;center.classList.add('hidden');renderer.domElement.requestPointerLock()})}});
 document.addEventListener('mousemove',e=>{if(!locked||!playing)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.45,Math.min(1.45,camera.rotation.x))});
